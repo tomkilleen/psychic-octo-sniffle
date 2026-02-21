@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gravity Bouncer</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #1a1a2e;
+            overflow: hidden; /* Prevents scrollbars */
+            touch-action: none; /* Prevents Android pull-to-refresh */
+            font-family: sans-serif;
+        }
+        canvas {
+            display: block;
+        }
+        #scoreBoard {
+            position: absolute;
+            top: 40px;
+            width: 100%;
+            text-align: center;
+            color: #e94560;
+            font-size: 40px;
+            font-weight: bold;
+            pointer-events: none; /* Lets touches pass through to the canvas */
+        }
+        #gameOver {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 52, 96, 0.9);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            pointer-events: none;
+            width: 70%;
+        }
+        #gameOver h2 { margin-top: 0; color: #e94560; }
+    </style>
+</head>
+<body>
+
+    <div id="scoreBoard"><span id="score">0</span></div>
+    <div id="gameOver">
+        <h2>Game Over!</h2>
+        <p>Tap anywhere to try again</p>
+    </div>
+    
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const gameOverScreen = document.getElementById('gameOver');
+
+        let width, height;
+        let score = 0;
+        let isGameOver = false;
+
+        // Physics settings
+        const gravity = 0.6;
+        const bounceFactor = 0.8;
+        const tapBoost = -12;
+
+        let ball = {
+            x: 0,
+            y: 0,
+            radius: 25,
+            vx: 0,
+            vy: 0,
+            color: '#0f3460' 
+        };
+
+        // Make canvas responsive
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function resetGame() {
+            ball.x = width / 2;
+            ball.y = height / 4;
+            ball.vx = (Math.random() - 0.5) * 8; // Random starting left/right speed
+            ball.vy = 0;
+            score = 0;
+            scoreElement.innerText = score;
+            isGameOver = false;
+            gameOverScreen.style.display = 'none';
+        }
+
+        function update() {
+            if (isGameOver) return;
+
+            // Apply gravity
+            ball.vy += gravity;
+
+            // Update position
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+
+            // Wall collisions (Left and Right)
+            if (ball.x + ball.radius > width) {
+                ball.x = width - ball.radius;
+                ball.vx *= -bounceFactor;
+            } else if (ball.x - ball.radius < 0) {
+                ball.x = ball.radius;
+                ball.vx *= -bounceFactor;
+            }
+
+            // Ceiling collision
+            if (ball.y - ball.radius < 0) {
+                ball.y = ball.radius;
+                ball.vy *= -bounceFactor;
+            }
+
+            // Floor collision = Game Over
+            if (ball.y + ball.radius > height) {
+                isGameOver = true;
+                gameOverScreen.style.display = 'block';
+            }
+        }
+
+        function draw() {
+            // Clear screen
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw glowing ball
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#e94560';
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#fff';
+            ctx.stroke();
+            ctx.closePath();
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // Handle Touch / Tap
+        function handleTap(e) {
+            e.preventDefault(); // Stops double-tap zooming on Android
+            
+            if (isGameOver) {
+                resetGame();
+                return;
+            }
+            
+            // Push the ball up
+            ball.vy = tapBoost;
+            
+            // Add a slight random horizontal push so it's not perfectly straight
+            ball.vx += (Math.random() - 0.5) * 6;
+            
+            score++;
+            scoreElement.innerText = score;
+        }
+
+        // Listen for screen taps
+        window.addEventListener('touchstart', handleTap, { passive: false });
+        // Fallback for mouse clicks just in case someone plays on desktop
+        window.addEventListener('mousedown', handleTap);
+
+        // Start the game
+        resetGame();
+        loop();
+    </script>
+</body>
+</html>
